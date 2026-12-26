@@ -234,14 +234,18 @@ export interface OrderFilter {
   restaurantId?: string;
   search?: string;
   limit?: number;
+  offset?: number;
 }
 
 export async function listOrders(filter: OrderFilter = {}): Promise<Order[]> {
+  const limit = filter.limit ?? 100;
+  const offset = Math.max(0, filter.offset ?? 0);
   let q = supabase
     .from('orders')
     .select('*, restaurants(name, slug), order_items(*)')
     .order('placed_at', { ascending: false })
-    .limit(filter.limit ?? 100);
+    .order('id', { ascending: true })
+    .range(offset, offset + limit - 1);
   if (filter.status && filter.status !== 'all') q = q.eq('status', filter.status);
   if (filter.restaurantId) q = q.eq('restaurant_id', filter.restaurantId);
   const term = (filter.search ?? '').trim().replace(/[,()%]/g, ' ');
@@ -249,6 +253,42 @@ export async function listOrders(filter: OrderFilter = {}): Promise<Order[]> {
   const { data, error } = await q;
   if (error) fail(error);
   return (data ?? []) as Order[];
+}
+
+export interface SalesReportOrder {
+  id: string;
+  restaurant_id: string;
+  total: number;
+  placed_at: string;
+  restaurants: { name: string }[] | null;
+}
+
+export async function listSalesReportOrders(fromDate: string, toDate: string, restaurantId?: string): Promise<SalesReportOrder[]> {
+  const from = new Date(`${fromDate}T00:00:00`);
+  const toExclusive = new Date(`${toDate}T00:00:00`);
+  toExclusive.setDate(toExclusive.getDate() + 1);
+  const fromIso = from.toISOString();
+  const toExclusiveIso = toExclusive.toISOString();
+  const pageSize = 1000;
+  const orders: SalesReportOrder[] = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    let q = supabase
+      .from('orders')
+      .select('id, restaurant_id, total, placed_at, restaurants(name)')
+      .eq('status', 'delivered')
+      .gte('placed_at', fromIso)
+      .lt('placed_at', toExclusiveIso)
+      .order('placed_at', { ascending: false })
+      .range(offset, offset + pageSize - 1);
+    if (restaurantId) q = q.eq('restaurant_id', restaurantId);
+
+    const { data, error } = await q;
+    if (error) fail(error);
+    const page = (data ?? []) as SalesReportOrder[];
+    orders.push(...page.map((order) => ({ ...order, total: Number(order.total) })));
+    if (page.length < pageSize) return orders;
+  }
 }
 
 export async function cancelOrder(id: string): Promise<void> {

@@ -89,7 +89,7 @@ export default function RestaurantsPage() {
         ) : rows.length === 0 ? (
           <EmptyState icon={<Store size={22} />} title="No restaurants found" message={query ? 'Try a different search.' : 'Nothing in this list yet.'} />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr>
@@ -113,8 +113,8 @@ export default function RestaurantsPage() {
                         <div className="min-w-0">
                           <p className="flex items-center gap-1.5 font-semibold">
                             <span className="truncate">{r.name}</span>
-                            {r.verified && <BadgeCheck size={15} className="shrink-0 text-info" aria-label="Verified" />}
-                            {r.featured && <Sparkles size={14} className="shrink-0 text-warn" aria-label="Featured" />}
+                            {r.verified && <BadgeCheck size={15} className="shrink-0 text-muted" aria-label="Verified" />}
+                            {r.featured && <Sparkles size={14} className="shrink-0 text-muted" aria-label="Featured" />}
                           </p>
                           <p className="truncate text-xs text-muted">{r.cuisines.join(' · ') || 'No cuisine set'}</p>
                         </div>

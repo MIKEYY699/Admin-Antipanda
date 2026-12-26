@@ -43,22 +43,24 @@ export default function TeamPage() {
           ) : error && !data ? (
             <div className="p-6"><ErrorBox message={error} onRetry={() => reload()} /></div>
           ) : (
-            <table className="tbl">
-              <thead><tr><th>Administrator</th><th>Added</th><th className="text-right"> </th></tr></thead>
-              <tbody>
-                {(data ?? []).map((a) => (
-                  <tr key={a.user_id}>
-                    <td className="font-semibold">{a.email} {a.email.toLowerCase() === myEmail.toLowerCase() && <Badge tone="brand" className="ml-2">You</Badge>}</td>
-                    <td className="text-muted">{dateOnly(a.created_at)}</td>
-                    <td className="text-right">
-                      {a.email.toLowerCase() !== myEmail.toLowerCase() && (
-                        <Button size="sm" variant="ghost" onClick={() => setRemoving(a)}><Trash2 size={14} /> Remove</Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tbl-scroll">
+              <table className="tbl">
+                <thead><tr><th>Administrator</th><th>Added</th><th className="text-right"> </th></tr></thead>
+                <tbody>
+                  {(data ?? []).map((a) => (
+                    <tr key={a.user_id}>
+                      <td className="font-semibold">{a.email} {a.email.toLowerCase() === myEmail.toLowerCase() && <Badge className="ml-2">You</Badge>}</td>
+                      <td className="text-muted">{dateOnly(a.created_at)}</td>
+                      <td className="text-right">
+                        {a.email.toLowerCase() !== myEmail.toLowerCase() && (
+                          <Button size="sm" variant="ghost" onClick={() => setRemoving(a)}><Trash2 size={14} /> Remove</Button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 

@@ -128,21 +128,23 @@ export default function DashboardPage() {
           {s.top.length === 0 ? (
             <EmptyState title="No orders yet" message="Top restaurants appear here once customers start ordering." />
           ) : (
-            <table className="tbl mt-3">
-              <thead>
-                <tr><th>#</th><th>Restaurant</th><th className="text-right">Orders</th><th className="text-right">Sales</th></tr>
-              </thead>
-              <tbody>
-                {s.top.map((t, i) => (
-                  <tr key={t.id}>
-                    <td className="text-muted">{i + 1}</td>
-                    <td><Link href={`/restaurants/${t.id}`} className="font-semibold hover:text-brand">{t.name}</Link></td>
-                    <td className="text-right">{t.orders}</td>
-                    <td className="text-right font-semibold">{money(t.revenue)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tbl-scroll mt-3">
+              <table className="tbl">
+                <thead>
+                  <tr><th>#</th><th>Restaurant</th><th className="text-right">Orders</th><th className="text-right">Sales</th></tr>
+                </thead>
+                <tbody>
+                  {s.top.map((t, i) => (
+                    <tr key={t.id}>
+                      <td className="text-muted">{i + 1}</td>
+                      <td><Link href={`/restaurants/${t.id}`} className="font-semibold">{t.name}</Link></td>
+                      <td className="text-right">{t.orders}</td>
+                      <td className="text-right font-semibold">{money(t.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Card>
 

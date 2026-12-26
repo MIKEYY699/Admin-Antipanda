@@ -186,21 +186,23 @@ function OrdersTab({ id }: { id: string }) {
   if (error) return <ErrorBox message={error} onRetry={() => reload()} />;
   if (!data || data.length === 0) return <Card><EmptyState title="No orders yet" message="Orders for this restaurant will be listed here." /></Card>;
   return (
-    <Card className="overflow-x-auto">
-      <table className="tbl">
-        <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th className="text-right">Total</th></tr></thead>
-        <tbody>
-          {data.map((o) => (
-            <tr key={o.id}>
-              <td className="font-semibold">#{o.reference}</td>
-              <td>{o.customer_name ?? '—'}<span className="block text-xs text-muted">{o.customer_phone ?? ''}</span></td>
-              <td className="whitespace-nowrap text-muted">{dateTime(o.placed_at)}</td>
-              <td><OrderBadge status={o.status} /></td>
-              <td className="text-right font-semibold">{money(o.total)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <Card>
+      <div className="tbl-scroll">
+        <table className="tbl">
+          <thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Status</th><th className="text-right">Total</th></tr></thead>
+          <tbody>
+            {data.map((o) => (
+              <tr key={o.id}>
+                <td className="font-semibold">#{o.reference}</td>
+                <td>{o.customer_name ?? '—'}<span className="block text-xs text-muted">{o.customer_phone ?? ''}</span></td>
+                <td className="whitespace-nowrap text-muted">{dateTime(o.placed_at)}</td>
+                <td><OrderBadge status={o.status} /></td>
+                <td className="text-right font-semibold">{money(o.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <div className="border-t border-line px-5 py-3 text-right"><Link href="/orders" className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline">All orders <ExternalLink size={13} /></Link></div>
     </Card>
   );

@@ -108,32 +108,34 @@ function RestaurantPlacement() {
   if (live.length === 0) return <Card><EmptyState title="No live restaurants yet" message="Approve a restaurant first, then decide where it appears." /></Card>;
 
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <div className="border-b border-line px-5 py-4 text-sm text-muted">
         Customers see restaurants from the <b>highest priority number</b> down. Ties keep the restaurant's join order.
         Mark a restaurant <b>Featured</b> to flag it as promoted.
       </div>
-      <table className="tbl">
-        <thead><tr><th>Position</th><th>Restaurant</th><th>Priority</th><th>Featured</th><th className="text-right">Quick action</th></tr></thead>
-        <tbody>
-          {live.map((r, i) => (
-            <tr key={r.id}>
-              <td className="w-20 font-extrabold text-muted">#{i + 1}</td>
-              <td>
-                <p className="flex items-center gap-1.5 font-semibold">{r.name}{r.verified && <BadgeCheck size={15} className="text-info" />}</p>
-                <p className="text-xs text-muted">{r.cuisines.join(' · ')}</p>
-              </td>
-              <td><PriorityInput value={r.priority} onSave={(n) => change(r, n, r.featured)} /></td>
-              <td><Toggle checked={r.featured} onChange={(v) => change(r, r.priority, v)} label={`Feature ${r.name}`} disabled={savingId === r.id} /></td>
-              <td className="text-right">
-                <Button size="sm" variant="secondary" disabled={i === 0 || savingId === r.id} onClick={() => moveToTop(r)}>
-                  <ArrowUp size={14} /> Move to top
-                </Button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="tbl-scroll">
+        <table className="tbl">
+          <thead><tr><th>Position</th><th>Restaurant</th><th>Priority</th><th>Featured</th><th className="text-right">Quick action</th></tr></thead>
+          <tbody>
+            {live.map((r, i) => (
+              <tr key={r.id}>
+                <td className="w-20 font-extrabold text-muted">#{i + 1}</td>
+                <td>
+                  <p className="flex items-center gap-1.5 font-semibold">{r.name}{r.verified && <BadgeCheck size={15} className="text-muted" />}</p>
+                  <p className="text-xs text-muted">{r.cuisines.join(' · ')}</p>
+                </td>
+                <td><PriorityInput value={r.priority} onSave={(n) => change(r, n, r.featured)} /></td>
+                <td><Toggle checked={r.featured} onChange={(v) => change(r, r.priority, v)} label={`Feature ${r.name}`} disabled={savingId === r.id} /></td>
+                <td className="text-right">
+                  <Button size="sm" variant="secondary" disabled={i === 0 || savingId === r.id} onClick={() => moveToTop(r)}>
+                    <ArrowUp size={14} /> Move to top
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }
@@ -158,27 +160,29 @@ function OfferModeration() {
   if (offers.length === 0) return <Card><EmptyState icon={<Tag size={22} />} title="No offers yet" message="Offers created by restaurants appear here so you can order or hide them." /></Card>;
 
   return (
-    <Card className="overflow-x-auto">
+    <Card>
       <div className="border-b border-line px-5 py-4 text-sm text-muted">
         Offers with a higher priority number appear first on a restaurant's page. Turn <b>Visible</b> off to hide an offer from customers without deleting it.
       </div>
-      <table className="tbl">
-        <thead><tr><th>Offer</th><th>Restaurant</th><th>Code</th><th>Priority</th><th>Visible</th></tr></thead>
-        <tbody>
-          {offers.map((o) => (
-            <tr key={o.id}>
-              <td className="max-w-[260px]"><p className="truncate font-semibold">{o.title}</p><p className="truncate text-xs text-muted">{o.expires_in}</p></td>
-              <td>
-                {o.restaurants?.name ?? 'All restaurants'}
-                {o.restaurants && o.restaurants.platform_status !== 'active' && <span className="ml-2 inline-block align-middle"><PlatformBadge status={o.restaurants.platform_status} /></span>}
-              </td>
-              <td>{o.code ? <Badge tone="brand">{o.code}</Badge> : <span className="text-muted">—</span>}</td>
-              <td><PriorityInput value={o.priority} onSave={(n) => change(o, { priority: n })} /></td>
-              <td><Toggle checked={o.is_active} onChange={(v) => change(o, { is_active: v })} label={`Show ${o.title}`} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="tbl-scroll">
+        <table className="tbl">
+          <thead><tr><th>Offer</th><th>Restaurant</th><th>Code</th><th>Priority</th><th>Visible</th></tr></thead>
+          <tbody>
+            {offers.map((o) => (
+              <tr key={o.id}>
+                <td className="max-w-[260px]"><p className="truncate font-semibold">{o.title}</p><p className="truncate text-xs text-muted">{o.expires_in}</p></td>
+                <td>
+                  {o.restaurants?.name ?? 'All restaurants'}
+                  {o.restaurants && o.restaurants.platform_status !== 'active' && <span className="ml-2 inline-block align-middle"><PlatformBadge status={o.restaurants.platform_status} /></span>}
+                </td>
+                <td>{o.code ? <Badge>{o.code}</Badge> : <span className="text-muted">—</span>}</td>
+                <td><PriorityInput value={o.priority} onSave={(n) => change(o, { priority: n })} /></td>
+                <td><Toggle checked={o.is_active} onChange={(v) => change(o, { is_active: v })} label={`Show ${o.title}`} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Card>
   );
 }

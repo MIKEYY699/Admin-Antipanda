@@ -10,6 +10,7 @@ import type { Order, OrderStatus } from '@/lib/types';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBox, Input, Modal, OrderBadge, PageHeader, Select, Spinner, useToast } from '@/components/ui';
 
 type StatusFilter = 'all' | OrderStatus;
+const PAGE_SIZE = 50;
 
 function OrdersContent() {
   const params = useSearchParams();
@@ -19,6 +20,7 @@ function OrdersContent() {
   const [restaurantId, setRestaurantId] = useState('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
+  const [page, setPage] = useState(0);
   const [selected, setSelected] = useState<Order | null>(null);
   const [cancelling, setCancelling] = useState<Order | null>(null);
 
@@ -28,9 +30,14 @@ function OrdersContent() {
   }, [search]);
 
   const restaurants = useAsync(listRestaurants);
-  const orders = useAsync(() => listOrders({ status, restaurantId: restaurantId || undefined, search: debounced, limit: 150 }), [status, restaurantId, debounced]);
+  const orders = useAsync(
+    () => listOrders({ status, restaurantId: restaurantId || undefined, search: debounced, limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE }),
+    [status, restaurantId, debounced, page]
+  );
 
   const data = orders.data ?? [];
+  const pageData = data.slice(0, PAGE_SIZE);
+  const hasNextPage = data.length > PAGE_SIZE;
 
   return (
     <>
@@ -44,9 +51,9 @@ function OrdersContent() {
         <div className="grid gap-3 border-b border-line p-4 md:grid-cols-[1fr_200px_220px]">
           <div className="relative">
             <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <Input className="pl-9" placeholder="Search order number, customer name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Input className="pl-9" placeholder="Search order number, customer name or phone" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
           </div>
-          <Select value={status} onChange={(e) => setStatus(e.target.value as StatusFilter)} aria-label="Status">
+          <Select value={status} onChange={(e) => { setStatus(e.target.value as StatusFilter); setPage(0); }} aria-label="Status">
             <option value="all">All statuses</option>
             <option value="placed">New (not accepted)</option>
             <option value="confirmed">Accepted</option>
@@ -55,26 +62,26 @@ function OrdersContent() {
             <option value="delivered">Delivered</option>
             <option value="cancelled">Cancelled</option>
           </Select>
-          <Select value={restaurantId} onChange={(e) => setRestaurantId(e.target.value)} aria-label="Restaurant">
+          <Select value={restaurantId} onChange={(e) => { setRestaurantId(e.target.value); setPage(0); }} aria-label="Restaurant">
             <option value="">All restaurants</option>
             {(restaurants.data ?? []).map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
           </Select>
         </div>
 
-        {orders.loading && !orders.data ? (
-          <Spinner />
-        ) : orders.error && !orders.data ? (
+        {orders.error ? (
           <div className="p-6"><ErrorBox message={orders.error} onRetry={() => orders.reload()} /></div>
-        ) : data.length === 0 ? (
+        ) : orders.loading ? (
+          <Spinner />
+        ) : pageData.length === 0 ? (
           <EmptyState icon={<Receipt size={22} />} title="No orders found" message="Try a different filter, or wait for customers to order." />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="tbl-scroll">
             <table className="tbl">
               <thead>
                 <tr><th>Order</th><th>Restaurant</th><th>Customer</th><th>Placed</th><th>Payment</th><th>Status</th><th className="text-right">Total</th></tr>
               </thead>
               <tbody>
-                {data.map((o) => (
+                {pageData.map((o) => (
                   <tr key={o.id} className="row-link" onClick={() => setSelected(o)}>
                     <td className="font-semibold">#{o.reference}</td>
                     <td>{o.restaurants?.name ?? '—'}</td>
@@ -89,7 +96,22 @@ function OrdersContent() {
             </table>
           </div>
         )}
-        {data.length >= 150 && <p className="border-t border-line px-5 py-3 text-center text-xs text-muted">Showing the latest 150 orders. Use the filters to narrow the list.</p>}
+        {pageData.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
+            <p className="text-sm text-muted">
+              Showing orders {page * PAGE_SIZE + 1}–{page * PAGE_SIZE + pageData.length}
+            </p>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" disabled={page === 0 || orders.loading} onClick={() => setPage((current) => current - 1)}>
+                Previous
+              </Button>
+              <span className="text-sm font-semibold">Page {page + 1}</span>
+              <Button variant="secondary" size="sm" disabled={!hasNextPage || orders.loading} onClick={() => setPage((current) => current + 1)}>
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
 
       <Modal
@@ -153,7 +175,8 @@ function OrdersContent() {
             toast.success('Order cancelled.');
             setCancelling(null);
             setSelected(null);
-            orders.reload(true);
+            if (page > 0 && pageData.length === 1) setPage((current) => current - 1);
+            else orders.reload(true);
           } catch (e) {
             toast.error(errorText(e));
           }
