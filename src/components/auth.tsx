@@ -5,6 +5,7 @@ import type { Session } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { checkIsAdmin, countPending } from '@/lib/api';
 import { errorText } from '@/lib/format';
+import { useLiveRefresh } from '@/lib/hooks';
 
 interface AuthValue {
   loading: boolean;
@@ -32,6 +33,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // The badge is a convenience; ignore failures.
     }
   }, []);
+
+  useLiveRefresh(refreshPending, isAdmin);
 
   const applySession = useCallback(
     async (next: Session | null) => {

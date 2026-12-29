@@ -67,6 +67,14 @@ export interface OrderItem {
   line_total: number;
 }
 
+/** The choices a customer made for a dish, such as "Large" or "No onions". */
+export function optionNames(modifiers: unknown): string[] {
+  if (!Array.isArray(modifiers)) return [];
+  return modifiers
+    .map((m) => (m && typeof m === 'object' ? String((m as { label?: unknown; name?: unknown }).label ?? (m as { name?: unknown }).name ?? '') : String(m ?? '')))
+    .filter(Boolean);
+}
+
 export interface Order {
   id: string;
   reference: string;

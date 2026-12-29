@@ -97,6 +97,11 @@ export interface RestaurantFields {
   status: 'open' | 'busy' | 'closed';
 }
 
+/** Only the settings that were changed. Anything left out keeps its current value in the database. */
+export type RestaurantChanges = Partial<
+  Omit<RestaurantFields, 'slug'> & { verified: boolean; priority: number; featured: boolean; ownerEmail: string }
+>;
+
 async function findUserId(email: string): Promise<string> {
   const { data, error } = await supabase.rpc('admin_find_user', { p_email: email });
   if (error) fail(error);
@@ -104,32 +109,12 @@ async function findUserId(email: string): Promise<string> {
   return data as string;
 }
 
-export async function updateRestaurant(
-  id: string,
-  fields: RestaurantFields,
-  extra: { verified: boolean; priority: number; featured: boolean; ownerEmail: string | null; currentOwnerEmail: string | null }
-): Promise<void> {
-  const payload: Record<string, unknown> = {
-    name: fields.name,
-    alt: fields.name,
-    cuisines: fields.cuisines,
-    zones: fields.zones,
-    delivery_fee: fields.delivery_fee,
-    min_order: fields.min_order,
-    eta_min: fields.eta_min,
-    eta_max: fields.eta_max,
-    price_tier: fields.price_tier,
-    image: fields.image,
-    offer: fields.offer,
-    closes_at: fields.closes_at,
-    opens_at: fields.opens_at,
-    status: fields.status,
-    verified: extra.verified,
-    priority: extra.priority,
-    featured: extra.featured,
-  };
-  const wanted = (extra.ownerEmail ?? '').trim().toLowerCase();
-  if (wanted !== (extra.currentOwnerEmail ?? '').toLowerCase()) {
+export async function updateRestaurant(id: string, changes: RestaurantChanges): Promise<void> {
+  const { ownerEmail, ...fields } = changes;
+  const payload: Record<string, unknown> = { ...fields };
+  if (fields.name !== undefined) payload.alt = fields.name;
+  if (ownerEmail !== undefined) {
+    const wanted = ownerEmail.trim().toLowerCase();
     payload.owner_id = wanted ? await findUserId(wanted) : null;
   }
   const { data, error } = await supabase.from('restaurants').update(payload).eq('id', id).select('id');
@@ -260,7 +245,7 @@ export interface SalesReportOrder {
   restaurant_id: string;
   total: number;
   placed_at: string;
-  restaurants: { name: string }[] | null;
+  restaurants: { name: string } | null;
 }
 
 export async function listSalesReportOrders(fromDate: string, toDate: string, restaurantId?: string): Promise<SalesReportOrder[]> {
@@ -285,7 +270,7 @@ export async function listSalesReportOrders(fromDate: string, toDate: string, re
 
     const { data, error } = await q;
     if (error) fail(error);
-    const page = (data ?? []) as SalesReportOrder[];
+    const page = (data ?? []) as unknown as SalesReportOrder[];
     orders.push(...page.map((order) => ({ ...order, total: Number(order.total) })));
     if (page.length < pageSize) return orders;
   }

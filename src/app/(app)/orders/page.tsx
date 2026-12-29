@@ -6,7 +6,7 @@ import { Phone, Receipt, Search, MapPin, CreditCard } from 'lucide-react';
 import { cancelOrder, listOrders, listRestaurants } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { dateTime, errorText, money, timeAgo } from '@/lib/format';
-import type { Order, OrderStatus } from '@/lib/types';
+import { optionNames, type Order, type OrderStatus } from '@/lib/types';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBox, Input, Modal, OrderBadge, PageHeader, Select, Spinner, useToast } from '@/components/ui';
 
 type StatusFilter = 'all' | OrderStatus;
@@ -21,7 +21,7 @@ function OrdersContent() {
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
   const [page, setPage] = useState(0);
-  const [selected, setSelected] = useState<Order | null>(null);
+  const [opened, setSelected] = useState<Order | null>(null);
   const [cancelling, setCancelling] = useState<Order | null>(null);
 
   useEffect(() => {
@@ -32,12 +32,15 @@ function OrdersContent() {
   const restaurants = useAsync(listRestaurants);
   const orders = useAsync(
     () => listOrders({ status, restaurantId: restaurantId || undefined, search: debounced, limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE }),
-    [status, restaurantId, debounced, page]
+    [status, restaurantId, debounced, page],
+    { live: true }
   );
 
   const data = orders.data ?? [];
   const pageData = data.slice(0, PAGE_SIZE);
   const hasNextPage = data.length > PAGE_SIZE;
+  // Show the newest version of the open order when the list refreshes.
+  const selected = opened && (data.find((o) => o.id === opened.id) ?? opened);
 
   return (
     <>
@@ -144,6 +147,7 @@ function OrdersContent() {
                 <li key={i.id} className="flex justify-between gap-4 py-2">
                   <span>
                     <span className="font-semibold">{i.quantity} × {i.name}</span>
+                    {optionNames(i.modifiers).length > 0 && <span className="block text-xs text-muted">{optionNames(i.modifiers).join(' · ')}</span>}
                     {i.instructions && <span className="block text-xs italic text-muted">Note: {i.instructions}</span>}
                   </span>
                   <span className="font-semibold">{money(i.line_total)}</span>

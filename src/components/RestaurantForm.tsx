@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { createRestaurant, updateRestaurant, type RestaurantFields } from '@/lib/api';
+import React, { useRef, useState } from 'react';
+import { createRestaurant, updateRestaurant, type RestaurantChanges, type RestaurantFields } from '@/lib/api';
 import { errorText, to12h, to24h } from '@/lib/format';
 import type { Restaurant } from '@/lib/types';
 import { Button, Card, Field, Input, Select, Toggle, cn, useToast } from '@/components/ui';
@@ -57,7 +57,33 @@ export default function RestaurantForm({
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
 
+  // Every setting as the form currently shows it.
+  const current = (): Required<RestaurantChanges> => ({
+    name: name.trim(),
+    cuisines,
+    zones: split(zones),
+    delivery_fee: num(fee),
+    min_order: num(minOrder),
+    eta_min: num(etaMin),
+    eta_max: num(etaMax),
+    price_tier: parseInt(tier, 10),
+    image: image.trim(),
+    offer: offer.trim() || null,
+    closes_at: to12h(closes),
+    opens_at: opens ? to12h(opens) : null,
+    status: operating,
+    verified,
+    priority: num(priority),
+    featured,
+    ownerEmail: owner.trim().toLowerCase(),
+  });
+
   const num = (t: string) => (/^\d+$/.test(t.trim()) ? parseInt(t.trim(), 10) : NaN);
+
+  // What the form showed when it opened (or was last saved). Saving compares against this,
+  // so changes the owner makes in the meantime are never overwritten.
+  const saved = useRef<Required<RestaurantChanges> | null>(null);
+  if (saved.current === null) saved.current = current();
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -77,31 +103,27 @@ export default function RestaurantForm({
     setErrors(problems);
     if (problems.length) return;
 
-    const fields: RestaurantFields = {
-      name: name.trim(),
-      slug: slug.trim() || undefined,
-      cuisines,
-      zones: split(zones),
-      delivery_fee: num(fee),
-      min_order: num(minOrder),
-      eta_min: num(etaMin),
-      eta_max: num(etaMax),
-      price_tier: parseInt(tier, 10),
-      image: image.trim(),
-      offer: offer.trim() || null,
-      closes_at: to12h(closes),
-      opens_at: opens ? to12h(opens) : null,
-      status: operating,
-    };
+    const next = current();
 
     setBusy(true);
     try {
       if (mode === 'create') {
+        const { ownerEmail: _owner, verified: _verified, priority: _priority, featured: _featured, ...rest } = next;
+        const fields: RestaurantFields = { ...rest, slug: slug.trim() || undefined };
         const id = await createRestaurant(fields, { verified, priority: p, featured, ownerEmail: owner || null, goLive });
         toast.success(goLive ? 'Restaurant registered and live.' : 'Restaurant registered and waiting for approval.');
         onSaved(id);
       } else if (r) {
-        await updateRestaurant(r.id, fields, { verified, priority: p, featured, ownerEmail: owner || null, currentOwnerEmail: ownerEmail ?? null });
+        const before = saved.current;
+        const changes = Object.fromEntries(
+          Object.entries(next).filter(([key, value]) => JSON.stringify(value) !== JSON.stringify(before?.[key as keyof RestaurantChanges]))
+        ) as RestaurantChanges;
+        if (Object.keys(changes).length === 0) {
+          toast.success('Nothing to save: no settings were changed.');
+          return;
+        }
+        await updateRestaurant(r.id, changes);
+        saved.current = next;
         toast.success('Changes saved.');
         onSaved(r.id);
       }

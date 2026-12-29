@@ -36,7 +36,7 @@ export default function SalesReportsPage() {
     for (const order of report.data ?? []) {
       const row = byRestaurant.get(order.restaurant_id) ?? {
         id: order.restaurant_id,
-        name: order.restaurants?.[0]?.name ?? 'Unknown restaurant',
+        name: order.restaurants?.name ?? 'Unknown restaurant',
         orders: 0,
         sales: 0,
       };

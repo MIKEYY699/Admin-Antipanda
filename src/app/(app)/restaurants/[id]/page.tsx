@@ -103,7 +103,14 @@ export default function RestaurantDetailPage() {
       <div className="mt-6">
         {tab === 'details' && (
           <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-            <RestaurantForm mode="edit" restaurant={r} ownerEmail={s?.owner_email ?? null} onSaved={reloadAll} />
+            {/* The form copies its starting values once, so wait until the owner's email is known. */}
+            {summary.loading && !s ? (
+              <Spinner />
+            ) : summary.error && !s ? (
+              <ErrorBox message={summary.error} onRetry={() => summary.reload()} />
+            ) : (
+              <RestaurantForm mode="edit" restaurant={r} ownerEmail={s?.owner_email ?? null} onSaved={reloadAll} />
+            )}
             <div className="space-y-6">
               <Card className="p-5">
                 <h3 className="mb-3 font-extrabold">Performance</h3>

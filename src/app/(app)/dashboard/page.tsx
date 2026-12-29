@@ -26,8 +26,8 @@ function Kpi({ icon, label, value, sub, tone = 'brand', href }: { icon: React.Re
 }
 
 export default function DashboardPage() {
-  const stats = useAsync(getDashboardStats);
-  const restaurants = useAsync(listRestaurants);
+  const stats = useAsync(getDashboardStats, [], { live: true });
+  const restaurants = useAsync(listRestaurants, [], { live: true });
 
   const refresh = () => {
     stats.reload(true);

@@ -16,7 +16,7 @@ type ExtraFilter = 'all' | 'verified' | 'featured';
 
 export default function RestaurantsPage() {
   const router = useRouter();
-  const { data, loading, error, reload } = useAsync(listRestaurants);
+  const { data, loading, error, reload } = useAsync(listRestaurants, [], { live: true });
   const [filter, setFilter] = useState<Filter>('all');
   const [extraFilter, setExtraFilter] = useState<ExtraFilter>('all');
   const [query, setQuery] = useState('');

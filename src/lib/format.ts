@@ -25,10 +25,10 @@ export function timeAgo(iso: string | null | undefined): string {
   return days === 1 ? 'yesterday' : `${days} days ago`;
 }
 
-/** "11:30 PM" -> "23:30" (for <input type="time">). */
+/** "11:30 PM" or "Opens 11:30 PM" -> "23:30" (for <input type="time">). */
 export function to24h(text: string | null | undefined): string {
   if (!text) return '';
-  const m = text.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  const m = text.trim().match(/^(?:opens\s+)?(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
   if (!m) return '';
   let h = parseInt(m[1], 10);
   const mm = m[2];
