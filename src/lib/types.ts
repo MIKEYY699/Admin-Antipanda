@@ -47,6 +47,9 @@ export interface Restaurant {
   offer: string | null;
   price_tier: number;
   zones: string[];
+  /** Missing until database/service_area.sql has been run. */
+  lat?: number | null;
+  lng?: number | null;
   closes_at: string;
   opens_at: string | null;
   owner_id: string | null;
@@ -56,6 +59,14 @@ export interface Restaurant {
   priority: number;
   featured: boolean;
   created_at: string;
+}
+
+/** The one town DirectBite works in. The database refuses shops and orders outside it. */
+export interface ServiceArea {
+  name: string;
+  lat: number;
+  lng: number;
+  radius_m: number;
 }
 
 export interface OrderItem {
@@ -89,6 +100,8 @@ export interface Order {
   coupon_code: string | null;
   payment_method: string;
   delivery_address: string;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
   customer_name: string | null;
   customer_phone: string | null;
   placed_at: string;

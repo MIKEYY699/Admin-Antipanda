@@ -61,3 +61,16 @@ export function errorText(e: unknown): string {
   }
   return 'Something went wrong. Please try again.';
 }
+
+/** Reads "32.1340, 74.0145", as Google Maps copies it. Null when it is something else. */
+export function parsePlace(text: string): { lat: number; lng: number } | null {
+  const m = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text);
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
+}
+
+export const placeText = (lat?: number | null, lng?: number | null) => (lat == null || lng == null ? '' : `${lat}, ${lng}`);
+
+export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps?q=${lat},${lng}`;

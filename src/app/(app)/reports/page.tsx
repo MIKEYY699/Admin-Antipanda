@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Download, Receipt } from 'lucide-react';
-import { listRestaurants, listSalesReportOrders } from '@/lib/api';
+import { listRestaurantNames, listSalesReportOrders } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { money } from '@/lib/format';
 import { Button, Card, EmptyState, ErrorBox, Input, PageHeader, Select, Spinner } from '@/components/ui';
@@ -25,7 +25,7 @@ export default function SalesReportsPage() {
   const [fromDate, setFromDate] = useState(localDateInput(new Date(today.getFullYear(), today.getMonth(), 1)));
   const [toDate, setToDate] = useState(localDateInput(today));
   const [restaurantId, setRestaurantId] = useState('');
-  const restaurants = useAsync(listRestaurants);
+  const restaurants = useAsync(listRestaurantNames);
   const report = useAsync(
     () => listSalesReportOrders(fromDate, toDate, restaurantId || undefined),
     [fromDate, toDate, restaurantId]

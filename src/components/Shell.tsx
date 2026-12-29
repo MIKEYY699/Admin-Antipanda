@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Activity, BarChart3, GalleryHorizontal, LayoutDashboard, LogOut, Megaphone, Menu, Receipt, ShieldAlert, Store, Users, UtensilsCrossed, X } from 'lucide-react';
+import { Activity, BarChart3, GalleryHorizontal, LayoutDashboard, LogOut, MapPin, Megaphone, Menu, Receipt, ShieldAlert, Store, Users, UtensilsCrossed, X } from 'lucide-react';
 import { useAuth } from '@/components/auth';
 import { Badge, Button, Spinner, cn } from '@/components/ui';
 
@@ -14,6 +14,7 @@ const NAV = [
   { href: '/reports', label: 'Sales reports', icon: BarChart3 },
   { href: '/promotions', label: 'Priority & offers', icon: Megaphone },
   { href: '/banners', label: 'Home cards', icon: GalleryHorizontal },
+  { href: '/area', label: 'Delivery area', icon: MapPin },
   { href: '/activity', label: 'Activity log', icon: Activity },
   { href: '/team', label: 'Team', icon: Users },
 ];

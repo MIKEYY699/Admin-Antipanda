@@ -15,6 +15,7 @@ import type {
   PlatformStatus,
   Restaurant,
   RestaurantSummary,
+  ServiceArea,
 } from '@/lib/types';
 
 type DbError = { message: string; code?: string } | null;
@@ -30,6 +31,26 @@ export async function checkIsAdmin(): Promise<boolean> {
   const { data, error } = await supabase.rpc('is_admin');
   if (error) fail(error);
   return data === true;
+}
+
+// ---------- the town ----------
+export async function getServiceArea(): Promise<ServiceArea> {
+  const { data, error } = await supabase.from('service_area').select('name,lat,lng,radius_m').maybeSingle();
+  if (error?.code === 'PGRST205' || (!error && !data)) {
+    throw new Error('The delivery area is not set up in the database yet. Run service_area.sql in Supabase first.');
+  }
+  if (error) fail(error);
+  return data as ServiceArea;
+}
+
+export async function saveServiceArea(area: ServiceArea): Promise<void> {
+  const { data, error } = await supabase
+    .from('service_area')
+    .update({ ...area, updated_at: new Date().toISOString() })
+    .eq('id', 1)
+    .select('id');
+  if (error) fail(error);
+  if (!data || data.length === 0) throw new Error('The delivery area could not be saved.');
 }
 
 // ---------- dashboard ----------
@@ -49,10 +70,8 @@ export async function countPending(): Promise<number> {
 }
 
 // ---------- restaurants ----------
-export async function listRestaurants(): Promise<RestaurantSummary[]> {
-  const { data, error } = await supabase.rpc('admin_restaurants_overview');
-  if (error) fail(error);
-  return ((data ?? []) as RestaurantSummary[]).map((r) => ({
+const toSummaries = (data: unknown): RestaurantSummary[] =>
+  ((data ?? []) as RestaurantSummary[]).map((r) => ({
     ...r,
     rating: Number(r.rating ?? 0),
     orders_total: Number(r.orders_total),
@@ -61,6 +80,34 @@ export async function listRestaurants(): Promise<RestaurantSummary[]> {
     revenue_30d: Number(r.revenue_30d),
     menu_items: Number(r.menu_items),
   }));
+
+/** Every restaurant with its order and sales figures. For a list of names, use listRestaurantNames. */
+export async function listRestaurants(): Promise<RestaurantSummary[]> {
+  const { data, error } = await supabase.rpc('admin_restaurants_overview');
+  if (error) fail(error);
+  return toSummaries(data);
+}
+
+export async function getRestaurantSummary(id: string): Promise<RestaurantSummary | null> {
+  const { data, error } = await supabase.rpc('admin_restaurants_overview').eq('id', id);
+  if (error) fail(error);
+  return toSummaries(data)[0] ?? null;
+}
+
+/** The first [limit] restaurants waiting for approval. */
+export async function listPendingRestaurants(limit: number): Promise<RestaurantSummary[]> {
+  const { data, error } = await supabase
+    .rpc('admin_restaurants_overview')
+    .eq('platform_status', 'pending')
+    .limit(limit);
+  if (error) fail(error);
+  return toSummaries(data);
+}
+
+export async function listRestaurantNames(): Promise<{ id: string; name: string }[]> {
+  const { data, error } = await supabase.from('restaurants').select('id, name').order('name');
+  if (error) fail(error);
+  return data ?? [];
 }
 
 export async function getRestaurant(id: string): Promise<Restaurant> {
@@ -84,7 +131,8 @@ export interface RestaurantFields {
   name: string;
   slug?: string;
   cuisines: string[];
-  zones: string[];
+  lat: number | null;
+  lng: number | null;
   delivery_fee: number;
   min_order: number;
   eta_min: number;
@@ -140,7 +188,10 @@ export async function createRestaurant(
         alt: fields.name,
         slug,
         cuisines: fields.cuisines,
-        zones: fields.zones,
+        // Every restaurant delivers in the whole town.
+        zones: [(await getServiceArea()).name],
+        lat: fields.lat,
+        lng: fields.lng,
         delivery_fee: fields.delivery_fee,
         min_order: fields.min_order,
         eta_min: fields.eta_min,

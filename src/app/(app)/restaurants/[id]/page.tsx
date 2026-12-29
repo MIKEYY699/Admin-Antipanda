@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, BadgeCheck, ExternalLink, Sparkles, Store } from 'lucide-react';
-import { getAdminNote, getMenu, getRestaurant, listAudit, listOrders, listRestaurants, saveAdminNote } from '@/lib/api';
+import { getAdminNote, getMenu, getRestaurant, listAudit, listOrders, getRestaurantSummary, saveAdminNote } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { dateOnly, dateTime, errorText, money, timeAgo } from '@/lib/format';
 import { Badge, Button, Card, EmptyState, ErrorBox, Field, OperatingBadge, OrderBadge, PlatformBadge, Spinner, Tabs, Textarea, useToast } from '@/components/ui';
@@ -29,7 +29,7 @@ export default function RestaurantDetailPage() {
   const [tab, setTab] = useState<Tab>('details');
 
   const full = useAsync(() => getRestaurant(id), [id]);
-  const summary = useAsync(async () => (await listRestaurants()).find((r) => r.id === id) ?? null, [id]);
+  const summary = useAsync(() => getRestaurantSummary(id), [id]);
   const note = useAsync(() => getAdminNote(id), [id]);
   const [noteText, setNoteText] = useState('');
   const [savingNote, setSavingNote] = useState(false);

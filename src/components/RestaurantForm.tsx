@@ -2,13 +2,11 @@
 
 import React, { useRef, useState } from 'react';
 import { createRestaurant, updateRestaurant, type RestaurantChanges, type RestaurantFields } from '@/lib/api';
-import { errorText, to12h, to24h } from '@/lib/format';
+import { errorText, mapsLink, parsePlace, placeText, to12h, to24h } from '@/lib/format';
 import type { Restaurant } from '@/lib/types';
 import { Button, Card, Field, Input, Select, Toggle, cn, useToast } from '@/components/ui';
 
 const CUISINES = ['BBQ & Grill', 'Desi', 'Biryani', 'Burgers', 'Pizza', 'Italian', 'Chinese', 'Fast Food', 'Desserts', 'Breakfast', 'Drinks'];
-
-const split = (t: string) => t.split(',').map((x) => x.trim()).filter(Boolean);
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
@@ -38,7 +36,8 @@ export default function RestaurantForm({
   const [name, setName] = useState(r?.name ?? '');
   const [slug, setSlug] = useState(r?.slug ?? '');
   const [cuisines, setCuisines] = useState<string[]>(r?.cuisines ?? []);
-  const [zones, setZones] = useState((r?.zones ?? []).join(', '));
+  const [place, setPlace] = useState(placeText(r?.lat, r?.lng));
+  const spot = parsePlace(place);
   const [fee, setFee] = useState(String(r?.delivery_fee ?? 99));
   const [minOrder, setMinOrder] = useState(String(r?.min_order ?? 500));
   const [etaMin, setEtaMin] = useState(String(r?.eta_min ?? 25));
@@ -61,7 +60,8 @@ export default function RestaurantForm({
   const current = (): Required<RestaurantChanges> => ({
     name: name.trim(),
     cuisines,
-    zones: split(zones),
+    lat: spot?.lat ?? null,
+    lng: spot?.lng ?? null,
     delivery_fee: num(fee),
     min_order: num(minOrder),
     eta_min: num(etaMin),
@@ -90,7 +90,8 @@ export default function RestaurantForm({
     const problems: string[] = [];
     if (name.trim().length < 2) problems.push('Enter the restaurant name.');
     if (cuisines.length === 0) problems.push('Choose at least one cuisine.');
-    if (split(zones).length === 0) problems.push('Add at least one delivery area.');
+    // Restaurants from before the map may still be without a place.
+    if (!spot && (place.trim() || mode === 'create' || r?.lat != null)) problems.push('Enter the location as two numbers, e.g. 32.1340, 74.0145.');
     if (image.trim() && !/^https?:\/\/.+/i.test(image.trim())) problems.push('Photo link must start with http:// or https://.');
     if (owner.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(owner.trim())) problems.push('Enter a valid owner email or leave it empty.');
     for (const [label, v] of [['Delivery fee', fee], ['Minimum order', minOrder], ['Fastest delivery time', etaMin], ['Slowest delivery time', etaMax]] as const) {
@@ -139,11 +140,11 @@ export default function RestaurantForm({
       <Card>
         <Section title="Basics" hint="What customers see first.">
           <Field label="Restaurant name">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bundu Khan Gulberg" />
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Haveli Karahi Point" />
           </Field>
           {mode === 'create' && (
-            <Field label="Web address (optional)" hint="Used in links, e.g. bundu-khan-gulberg. Leave empty to create it from the name.">
-              <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="bundu-khan-gulberg" />
+            <Field label="Web address (optional)" hint="Used in links, e.g. haveli-karahi-point. Leave empty to create it from the name.">
+              <Input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="haveli-karahi-point" />
             </Field>
           )}
           <div>
@@ -177,9 +178,10 @@ export default function RestaurantForm({
         </Section>
 
         <Section title="Delivery" hint="Prices are in Pakistani rupees.">
-          <Field label="Areas it delivers to" hint="Separate with commas. Spell them exactly like customer addresses start, e.g. Gulberg III.">
-            <Input value={zones} onChange={(e) => setZones(e.target.value)} placeholder="Gulberg III, Model Town" />
+          <Field label="Location" hint="In Google Maps, right-click the restaurant and click the two numbers to copy them. It must be inside the delivery area.">
+            <Input value={place} onChange={(e) => setPlace(e.target.value)} placeholder="32.1340, 74.0145" />
           </Field>
+          {spot && <a href={mapsLink(spot.lat, spot.lng)} target="_blank" rel="noreferrer" className="inline-block text-sm font-semibold text-brand hover:underline">Check it on the map</a>}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Delivery fee (Rs)"><Input inputMode="numeric" value={fee} onChange={(e) => setFee(e.target.value)} /></Field>
             <Field label="Minimum order (Rs)"><Input inputMode="numeric" value={minOrder} onChange={(e) => setMinOrder(e.target.value)} /></Field>

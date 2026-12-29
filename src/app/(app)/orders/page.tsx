@@ -3,9 +3,9 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Phone, Receipt, Search, MapPin, CreditCard } from 'lucide-react';
-import { cancelOrder, listOrders, listRestaurants } from '@/lib/api';
-import { useAsync } from '@/lib/hooks';
-import { dateTime, errorText, money, timeAgo } from '@/lib/format';
+import { cancelOrder, listOrders, listRestaurantNames } from '@/lib/api';
+import { FAST_REFRESH_MS, useAsync } from '@/lib/hooks';
+import { dateTime, errorText, money, timeAgo, mapsLink } from '@/lib/format';
 import { optionNames, type Order, type OrderStatus } from '@/lib/types';
 import { Button, Card, ConfirmDialog, EmptyState, ErrorBox, Input, Modal, OrderBadge, PageHeader, Select, Spinner, useToast } from '@/components/ui';
 
@@ -29,11 +29,11 @@ function OrdersContent() {
     return () => clearTimeout(t);
   }, [search]);
 
-  const restaurants = useAsync(listRestaurants);
+  const restaurants = useAsync(listRestaurantNames);
   const orders = useAsync(
     () => listOrders({ status, restaurantId: restaurantId || undefined, search: debounced, limit: PAGE_SIZE + 1, offset: page * PAGE_SIZE }),
     [status, restaurantId, debounced, page],
-    { live: true }
+    { live: true, everyMs: FAST_REFRESH_MS }
   );
 
   const data = orders.data ?? [];
@@ -140,6 +140,9 @@ function OrdersContent() {
             <div className="space-y-2 rounded-xl bg-canvas p-4">
               <p className="flex items-center gap-2"><Phone size={15} className="text-muted" /> {selected.customer_name ?? 'No name'} · {selected.customer_phone ?? 'No phone'}</p>
               <p className="flex items-start gap-2"><MapPin size={15} className="mt-0.5 shrink-0 text-muted" /> {selected.delivery_address}</p>
+              {selected.delivery_lat != null && selected.delivery_lng != null && (
+                <a href={mapsLink(selected.delivery_lat, selected.delivery_lng)} target="_blank" rel="noreferrer" className="ml-[23px] inline-block text-sm font-semibold text-brand hover:underline">Open in Maps</a>
+              )}
               <p className="flex items-center gap-2"><CreditCard size={15} className="text-muted" /> {selected.payment_method}{selected.coupon_code ? ` · code ${selected.coupon_code}` : ''}</p>
             </div>
             <ul className="divide-y divide-line/70">

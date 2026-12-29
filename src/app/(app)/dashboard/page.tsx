@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AlertTriangle, ArrowRight, CheckCircle2, RefreshCw, Receipt, Store, TrendingUp, Clock } from 'lucide-react';
-import { getDashboardStats, listRestaurants } from '@/lib/api';
+import { getDashboardStats, listPendingRestaurants } from '@/lib/api';
 import { useAsync } from '@/lib/hooks';
 import { compact, money, timeAgo } from '@/lib/format';
 import { Button, Card, EmptyState, ErrorBox, PageHeader, PlatformBadge, Spinner } from '@/components/ui';
@@ -27,17 +27,17 @@ function Kpi({ icon, label, value, sub, tone = 'brand', href }: { icon: React.Re
 
 export default function DashboardPage() {
   const stats = useAsync(getDashboardStats, [], { live: true });
-  const restaurants = useAsync(listRestaurants, [], { live: true });
+  const pending = useAsync(() => listPendingRestaurants(5), [], { live: true });
 
   const refresh = () => {
     stats.reload(true);
-    restaurants.reload(true);
+    pending.reload(true);
   };
 
   if (stats.loading && !stats.data) return <Spinner />;
   if (stats.error && !stats.data) return <ErrorBox message={stats.error} onRetry={() => stats.reload()} />;
   const s = stats.data!;
-  const pendingList = (restaurants.data ?? []).filter((r) => r.platform_status === 'pending').slice(0, 5);
+  const pendingList = pending.data ?? [];
   const totalStatuses = Object.values(s.order_status).reduce((a, b) => a + (b ?? 0), 0);
   const attention = s.restaurants.pending ?? 0;
 
